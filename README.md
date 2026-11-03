@@ -19,6 +19,10 @@ java -jar target/dai-pw2.jar server
 java -jar target/dai-pw2.jar client --host localhost
 ```
 
+## Protocol
+
+The application protocol is described in [docs/protocol.md](docs/protocol.md).
+
 ## Docker
 
 ```sh
