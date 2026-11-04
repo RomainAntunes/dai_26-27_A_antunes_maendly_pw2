@@ -1,0 +1,5 @@
+package ch.heigvd.protocol;
+
+public enum ErrorCode {
+    INVALID_NAME, ALREADY_JOINED, NOT_YOUR_TURN, INVALID_COLUMN, COLUMN_FULL, NOT_IN_GAME, UNKNOWN_COMMAND
+}
