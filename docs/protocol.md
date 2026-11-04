@@ -12,7 +12,7 @@ and tells both players when a game is won or drawn.
 | Item           | Choice                                 |
 |----------------|----------------------------------------|
 | Transport      | TCP                                    |
-| Port           | 4242 by default                        |
+| Port           | 4444 by default                        |
 | Encoding       | UTF-8                                  |
 | End of message | `\n` (line feed, one message per line) |
 
@@ -30,7 +30,7 @@ ordering and sessions ourselves.
 
 ### Connection
 
-The client opens the connection to the server, on port 4242 unless another
+The client opens the connection to the server, on port 4444 unless another
 port is given. Each player has its own connection, kept open for the whole
 session. Either side can close it. When the connection closes, the player's
 session ends.
