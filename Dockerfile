@@ -13,7 +13,7 @@ WORKDIR /app
 
 COPY --from=build /build/target/dai-pw2.jar dai-pw2.jar
 
-EXPOSE 4242
+EXPOSE 4444
 
 ENTRYPOINT ["java", "-jar", "dai-pw2.jar"]
 CMD ["--help"]
