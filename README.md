@@ -23,6 +23,8 @@ java -jar target/dai-pw2.jar client --host localhost
 
 The application protocol is described in [docs/protocol.md](docs/protocol.md).
 
+The application protocol message are described in [docs/protocol_message.md](docs/protocol_message.md)
+
 ## Docker
 
 ```sh
