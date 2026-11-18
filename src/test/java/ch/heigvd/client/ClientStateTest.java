@@ -88,7 +88,7 @@ class ClientStateTest {
         ClientState state = new ClientState();
         state.onUserInput("alice");
 
-        assertEquals("Game started, you are RED. You play first.", state.onServerLine("START RED"));
+        assertEquals("Game started, you are X (RED), your opponent is O (YELLOW). You play first.", state.onServerLine("START RED"));
         assertEquals(ClientPhase.IN_GAME, state.getPhase());
         assertEquals(Color.RED, state.getColor());
     }
@@ -98,38 +98,68 @@ class ClientStateTest {
         ClientState state = new ClientState();
         state.onUserInput("alice");
 
-        assertEquals("Game started, you are YELLOW. RED plays first.", state.onServerLine("START YELLOW"));
+        assertEquals("Game started, you are O (YELLOW), your opponent is X (RED). RED plays first.", state.onServerLine("START YELLOW"));
         assertEquals(Color.YELLOW, state.getColor());
     }
 
     @Test
-    void boardIsShownRowByRow() {
+    void boardIsDrawnWithoutTurnLineOnYourTurn() {
         ClientState state = inGame(Color.RED);
 
         String shown = state.onServerLine("BOARD ......./......./......./......./...Y.../...R...");
 
         assertEquals("""
-                1234567
-                .......
-                .......
-                .......
-                .......
-                ...Y...
-                ...R...""", shown);
+                | . . . . . . . |
+                | . . . . . . . |
+                | . . . . . . . |
+                | . . . . . . . |
+                | . . . O . . . |
+                | . . . X . . . |
+                +---------------+
+                  1 2 3 4 5 6 7""", shown);
+    }
+
+    @Test
+    void boardSaysWhoIsPlayingOnTheOpponentsTurn() {
+        ClientState state = inGame(Color.RED);
+
+        String shown = state.onServerLine("BOARD ......./......./......./......./......./...R...");
+
+        assertTrue(shown.endsWith("  1 2 3 4 5 6 7\nWaiting for your opponent (O) to play..."));
+    }
+
+    @Test
+    void yellowWaitsForRedAtTheStart() {
+        ClientState state = new ClientState();
+        state.onUserInput("alice");
+        state.onServerLine("START YELLOW");
+
+        String shown = state.onServerLine("BOARD " + EMPTY_BOARD);
+
+        assertTrue(shown.endsWith("\nWaiting for your opponent (X) to play..."));
+    }
+
+    @Test
+    void noTurnLineWhenTheMoveEndsTheGame() {
+        ClientState state = inGame(Color.RED);
+
+        String shown = state.onServerLine("BOARD ......./......./......./......./YYY..../RRRR...");
+
+        assertTrue(shown.endsWith("  1 2 3 4 5 6 7"));
     }
 
     @Test
     void yourTurn() {
         ClientState state = inGame(Color.RED);
 
-        assertEquals("Your turn, type play <column> (1 to 7).", state.onServerLine("YOUR_TURN"));
+        assertEquals("Your turn (X), type play <column> (1 to 7).", state.onServerLine("YOUR_TURN"));
         assertTrue(state.isMyTurn());
     }
 
     @Test
     void endOfGameMessages() {
-        assertEquals("You won!", inGame(Color.RED).onServerLine("WIN"));
-        assertEquals("You lost.", inGame(Color.RED).onServerLine("LOSE"));
+        assertEquals("You won! 4 in a row.", inGame(Color.RED).onServerLine("WIN"));
+        assertEquals("You lost, your opponent made 4 in a row.", inGame(Color.RED).onServerLine("LOSE"));
         assertEquals("Draw, the board is full.", inGame(Color.RED).onServerLine("DRAW"));
         assertEquals("Your opponent left the game.", inGame(Color.RED).onServerLine("OPPONENT_LEFT"));
     }
@@ -216,7 +246,7 @@ class ClientStateTest {
         Reply reply = inGame(Color.YELLOW).onUserInput("play 4");
 
         assertNull(reply.toServer());
-        assertEquals("It's RED's turn (your opponent), wait for your turn.", reply.toUser());
+        assertEquals("It's your opponent's turn (X), wait for your turn.", reply.toUser());
     }
 
     @Test
