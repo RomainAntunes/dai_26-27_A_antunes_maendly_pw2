@@ -8,7 +8,6 @@ import ch.heigvd.protocol.ServerCommand;
 import lombok.Getter;
 
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /**
  * What the client knows about its game. Turns the lines from the server into text for the user,
@@ -24,8 +23,6 @@ public class ClientState {
               play <column>  drop a token in a column, from 1 (left) to 7 (right)
               help           show this help
               quit           leave the game""";
-
-    private static final Pattern BOARD_STATE = Pattern.compile("([RY.]{7}/){5}[RY.]{7}");
 
     private ClientPhase phase = ClientPhase.JOINING;
     private Color color;
@@ -75,8 +72,8 @@ public class ClientState {
                 case START -> start(param);
                 case BOARD -> board(param);
                 case YOUR_TURN -> yourTurn();
-                case WIN -> end("You won!");
-                case LOSE -> end("You lost.");
+                case WIN -> end("You won! 4 in a row.");
+                case LOSE -> end("You lost, your opponent made 4 in a row.");
                 case DRAW -> end("Draw, the board is full.");
                 case OPPONENT_LEFT -> end("Your opponent left the game.");
                 case ERROR -> error(param);
@@ -101,7 +98,7 @@ public class ClientState {
             return Reply.show("The game hasn't started yet, wait for an opponent.");
         }
         if (!myTurn) {
-            return Reply.show("It's " + opponent() + "'s turn (your opponent), wait for your turn.");
+            return Reply.show("It's your opponent's turn (" + BoardView.symbol(opponent()) + "), wait for your turn.");
         }
         if (words.length != 2) {
             return Reply.show("Usage: play <column>, for example play 4.");
@@ -128,27 +125,29 @@ public class ClientState {
         }
         color = received;
         phase = ClientPhase.IN_GAME;
-        return "Game started, you are " + color + ". "
+        return "Game started, you are " + describe(color) + ", your opponent is " + describe(opponent()) + ". "
                 + (color == Color.RED ? "You play first." : "RED plays first.");
     }
 
-    // A new board means a move was played, so it is not our turn until YOUR_TURN comes
+    // A new board means a move was played, so it is not our turn until YOUR_TURN comes.
+    // When the game goes on with the opponent, say so; when it is over, WIN, LOSE or DRAW follows.
     private String board(String state) {
-        if (state == null || !BOARD_STATE.matcher(state).matches()) {
+        BoardView view = BoardView.parse(state);
+        if (view == null) {
             return null;
         }
         myTurn = false;
 
-        StringBuilder text = new StringBuilder("1234567");
-        for (char[] row : Protocol.decodeBoard(state)) {
-            text.append('\n').append(row);
+        String text = view.render();
+        if (!view.isOver() && view.nextColor() != color) {
+            text += "\nWaiting for your opponent (" + BoardView.symbol(opponent()) + ") to play...";
         }
-        return text.toString();
+        return text;
     }
 
     private String yourTurn() {
         myTurn = true;
-        return "Your turn, type play <column> (1 to " + Protocol.COLUMNS + ").";
+        return "Your turn (" + BoardView.symbol(color) + "), type play <column> (1 to " + Protocol.COLUMNS + ").";
     }
 
     private String end(String text) {
@@ -185,6 +184,11 @@ public class ClientState {
             // The server closes the connection right after
             case SERVER_FULL -> end("The server is full, try again later.");
         };
+    }
+
+    // For example "X (RED)"
+    private static String describe(Color color) {
+        return BoardView.symbol(color) + " (" + color + ")";
     }
 
     private Color opponent() {
