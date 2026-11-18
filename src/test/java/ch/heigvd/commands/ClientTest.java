@@ -70,9 +70,9 @@ class ClientTest {
         fakeServer.get(5, TimeUnit.SECONDS);
         assertTrue(text().contains("Enter your name:"));
         assertTrue(text().contains("Waiting for an opponent..."));
-        assertTrue(text().contains("Game started, you are RED. You play first."));
-        assertTrue(text().contains("...R..."));
-        assertTrue(text().contains("You won!"));
+        assertTrue(text().contains("Game started, you are X (RED), your opponent is O (YELLOW). You play first."));
+        assertTrue(text().contains("| . . . X . . . |"));
+        assertTrue(text().contains("You won! 4 in a row."));
     }
 
     @Test
