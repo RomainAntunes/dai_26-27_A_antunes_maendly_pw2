@@ -40,3 +40,61 @@ session ends.
 Messages are text, encoded in UTF-8. Each message is one line, ending with a
 line feed (`\n`). A message never contains a `\n`, so the receiver reads one
 line to get one message.
+
+### Errors
+
+When the server cannot accept a message, it answers with one line:
+
+`ERROR <code>`
+
+`<code>` represents one of the codes below. The server sends nothing else in
+answer to that message.
+
+| Code              | Meaning                                                                   |
+|-------------------|---------------------------------------------------------------------------|
+| `UNKNOWN_COMMAND` | The first word of the line is not a client message, for example `potato`. |
+| `ALREADY_JOINED`  | The client sent `JOIN` a second time.                                     |
+| `INVALID_NAME`    | The name is missing, contains a space, or is used by another player.      |
+| `NOT_IN_GAME`     | The client sent `PLAY` before `JOIN` or while waiting for an opponent.    |
+| `NOT_YOUR_TURN`   | The player sent `PLAY` during the opponent's turn.                        |
+| `INVALID_COLUMN`  | The column is missing, not a number, or outside 1 to 7.                   |
+| `COLUMN_FULL`     | The column already holds 6 tokens.                                        |
+
+#### After an error
+
+- Nothing changes on the server: the board and the turn stay the same, and
+  the player can send another message.
+- The connection stays open.
+- The opponent is not told about the error.
+
+#### Order of the checks
+
+A message can have several problems, for example `PLAY 9` during the
+opponent's turn. The server checks the message in this order and answers
+with the first error it finds:
+
+1. The message exists: `UNKNOWN_COMMAND`
+2. The message is allowed at this moment: `ALREADY_JOINED`, `NOT_IN_GAME`,
+   `NOT_YOUR_TURN`
+3. The parameter is valid: `INVALID_NAME`, `INVALID_COLUMN`
+4. The move is possible: `COLUMN_FULL`
+
+So `PLAY 9` during the opponent's turn gives `ERROR NOT_YOUR_TURN`.
+
+#### Unknown messages
+
+Message names are in upper case and case-sensitive. A line whose first word
+is not a client message is unknown, for example `HELLO`, `play 3` or an
+empty line. The server answers `ERROR UNKNOWN_COMMAND`.
+
+The client never sends `ERROR`. If it receives a message it does not know,
+it ignores it.
+
+#### Examples of messages sent at the wrong time
+
+| Situation of the player         | Message received | Answer                 |
+|---------------------------------|------------------|------------------------|
+| Not joined yet                  | `PLAY 3`         | `ERROR NOT_IN_GAME`    |
+| Already joined                  | `JOIN friend`    | `ERROR ALREADY_JOINED` |
+| Joined, waiting for an opponent | `PLAY 3`         | `ERROR NOT_IN_GAME`    |
+| In a game, opponent's turn      | `PLAY 3`         | `ERROR NOT_YOUR_TURN`  |
