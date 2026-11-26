@@ -15,6 +15,7 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Handles one client, in its own thread: reads the lines it sends, gives them to its session
@@ -26,6 +27,7 @@ public class ClientHandler implements Runnable {
     private final Socket socket;
     private final Map<Session, ClientHandler> clients;
     private final Session session;
+    private final AtomicInteger connected;
     private BufferedWriter out;
 
     @Override
@@ -71,6 +73,8 @@ public class ClientHandler implements Runnable {
                 System.out.println("[Server] Error with this client: " + e.getMessage());
             }
         } finally {
+            connected.decrementAndGet();
+            clients.remove(session);
             clients.remove(session);
             // The client left without QUIT: end its session and warn the opponent
             if (session.getState() != SessionState.ENDED) {
