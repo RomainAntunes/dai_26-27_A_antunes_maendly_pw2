@@ -3,6 +3,7 @@ package ch.heigvd.server;
 import ch.heigvd.game.Message;
 import ch.heigvd.game.Session;
 import ch.heigvd.game.SessionState;
+import ch.heigvd.game.Lobby;
 import ch.heigvd.protocol.ClientCommand;
 import ch.heigvd.protocol.Protocol;
 
@@ -27,10 +28,10 @@ public class ClientHandler implements Runnable {
     private BufferedWriter out;
 
     // run() takes no parameters: the constructor receives what the task needs
-    public ClientHandler(Socket socket, Map<Session, ClientHandler> clients) {
+    public ClientHandler(Socket socket, Map<Session, ClientHandler> clients, Lobby lobby) {
         this.socket = socket;
         this.clients = clients;
-        this.session = new Session();
+        this.session = new Session(lobby);
     }
 
     @Override
@@ -51,8 +52,15 @@ public class ClientHandler implements Runnable {
 
             // readLine() returns null when the client closes the connection
             String line;
+
             while ((line = in.readLine()) != null) {
+                SessionState before = session.getState();
                 send(session.handle(line));
+
+                // Valid JOIN: WAIT is sent, now look for an opponent
+                if (before == SessionState.NEW && session.getState() == SessionState.WAITING) {
+                    send(session.findOpponent());
+                }
 
                 // QUIT or end of the game: the server closes the connection
                 if (session.getState() == SessionState.ENDED) {

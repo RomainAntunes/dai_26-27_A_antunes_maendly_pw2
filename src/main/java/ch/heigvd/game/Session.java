@@ -20,6 +20,21 @@ public class Session {
     private Color color;
     private SessionState state = SessionState.NEW;
     private Game game;
+    private final Lobby lobby;
+
+    /**
+     * A player of the server: all the players share the same lobby.
+     */
+    public Session(Lobby lobby) {
+        this.lobby = lobby;
+    }
+
+    /**
+     * A player alone in its own lobby, for the tests.
+     */
+    public Session() {
+        this(new Lobby());
+    }
 
     public List<Message> handle(String line) {
         String[] parts = Protocol.decode(line);
@@ -42,15 +57,29 @@ public class Session {
         this.state = SessionState.IN_GAME;
     }
 
+    /**
+     * Called once after a valid JOIN, when WAIT was sent: starts a game with the player
+     * waiting, or makes this player wait for the next one.
+     */
+    public List<Message> findOpponent() {
+        Session opponent = lobby.pair(this);
+        if (opponent == null) {
+            return List.of();
+        }
+        // The player who waited plays first
+        return new Game(opponent, this).start();
+    }
+
     void end() {
         state = SessionState.ENDED;
+        lobby.leave(this);
     }
 
     private List<Message> join(String name) {
         if (state != SessionState.NEW) {
             return List.of(Message.error(this, ErrorCode.ALREADY_JOINED));
         }
-        if (!isValidName(name)) {
+        if (!isValidName(name) || !lobby.reserveName(name, this)) {
             return List.of(Message.error(this, ErrorCode.INVALID_NAME));
         }
         this.name = name;

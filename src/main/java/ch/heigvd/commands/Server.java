@@ -1,6 +1,7 @@
 package ch.heigvd.commands;
 
 import ch.heigvd.game.Session;
+import ch.heigvd.game.Lobby;
 import ch.heigvd.protocol.Protocol;
 import ch.heigvd.server.ClientHandler;
 import picocli.CommandLine;
@@ -21,6 +22,9 @@ public class Server implements Callable<Integer> {
     // is safe when several threads add, read and remove players at the same time
     private final Map<Session, ClientHandler> clients = new ConcurrentHashMap<>();
 
+    // The names in use and the player waiting for an opponent, shared by all the players
+    private final Lobby lobby = new Lobby();
+
     @CommandLine.Option(names = {"-p", "--port"}, description = "Port to listen on.")
     private int port = Protocol.DEFAULT_PORT;
 
@@ -36,7 +40,7 @@ public class Server implements Callable<Integer> {
                 // accept() blocks until a client connects, then returns a socket for that client
                 Socket clientSocket = serverSocket.accept();
                 // submit() returns at once: the main thread goes back to accept()
-                executor.submit(new ClientHandler(clientSocket, clients));
+                executor.submit(new ClientHandler(clientSocket, clients, lobby));
             }
         } catch (IOException e) {
             System.out.println("[Server] Cannot listen on port " + port + ": " + e.getMessage());
