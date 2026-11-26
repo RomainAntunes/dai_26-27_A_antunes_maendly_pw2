@@ -9,9 +9,8 @@
 - **Parameters:**
     - `name`: the player's name (non-empty, no spaces)
 - **Responses:**
-    - `WAIT`: the player is registered and waits for an opponent
-    - `START <color>`: an opponent was already waiting, so the game starts
-    - `ERROR INVALID_NAME`: the name is empty or contains spaces
+    - `WAIT`: the player is registered and waits for an opponent.If an opponent is already waiting, `START <color>` follows at once.
+    - `ERROR INVALID_NAME`: the name is empty, contains spaces, or is used by another player
     - `ERROR ALREADY_JOINED`: the client already sent `JOIN`
 
 #### `PLAY <column>`
@@ -44,7 +43,7 @@
 #### `WAIT`
 
 - **Sent by:** the server
-- **When:** after a valid `JOIN`, if no opponent is available yet
+- **When:** after a valid `JOIN`
 - **Parameters:** none
 - **Responses:** none expected; the client waits for `START`
 
@@ -91,9 +90,9 @@
 #### `ERROR <code>`
 
 - **Sent by:** the server
-- **When:** the last client message was refused
+- **When:** the last client message was refused, or the server is full when the client connects
 - **Parameters:**
-    - `code`: one of `INVALID_NAME`, `ALREADY_JOINED`, `NOT_YOUR_TURN`, `INVALID_COLUMN`, `COLUMN_FULL`, `NOT_IN_GAME`, `UNKNOWN_COMMAND`
+    - `code`: one of `INVALID_NAME`, `ALREADY_JOINED`, `NOT_YOUR_TURN`, `INVALID_COLUMN`, `COLUMN_FULL`, `NOT_IN_GAME`, `UNKNOWN_COMMAND`, `SERVER_FULL`
 - **Responses:** none expected; the client can send a corrected message.
   The game state is unchanged.
 

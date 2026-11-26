@@ -3,6 +3,7 @@ package ch.heigvd.server;
 import ch.heigvd.game.Message;
 import ch.heigvd.game.Session;
 import ch.heigvd.game.SessionState;
+import lombok.RequiredArgsConstructor;
 import ch.heigvd.protocol.ClientCommand;
 import ch.heigvd.protocol.Protocol;
 
@@ -14,24 +15,20 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Handles one client, in its own thread: reads the lines it sends, gives them to its session
  * and sends each answer to its player.
  */
+@RequiredArgsConstructor
 public class ClientHandler implements Runnable {
 
     private final Socket socket;
     private final Map<Session, ClientHandler> clients;
     private final Session session;
+    private final AtomicInteger connected;
     private BufferedWriter out;
-
-    // run() takes no parameters: the constructor receives what the task needs
-    public ClientHandler(Socket socket, Map<Session, ClientHandler> clients) {
-        this.socket = socket;
-        this.clients = clients;
-        this.session = new Session();
-    }
 
     @Override
     public void run() {
@@ -51,8 +48,15 @@ public class ClientHandler implements Runnable {
 
             // readLine() returns null when the client closes the connection
             String line;
+
             while ((line = in.readLine()) != null) {
+                SessionState before = session.getState();
                 send(session.handle(line));
+
+                // Valid JOIN: WAIT is sent, now look for an opponent
+                if (before == SessionState.NEW && session.getState() == SessionState.WAITING) {
+                    send(session.findOpponent());
+                }
 
                 // QUIT or end of the game: the server closes the connection
                 if (session.getState() == SessionState.ENDED) {
@@ -69,6 +73,8 @@ public class ClientHandler implements Runnable {
                 System.out.println("[Server] Error with this client: " + e.getMessage());
             }
         } finally {
+            connected.decrementAndGet();
+            clients.remove(session);
             clients.remove(session);
             // The client left without QUIT: end its session and warn the opponent
             if (session.getState() != SessionState.ENDED) {

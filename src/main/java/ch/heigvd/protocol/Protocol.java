@@ -8,6 +8,7 @@ public final class Protocol {
 
     public static final int DEFAULT_PORT = 4444;
     public static final String DEFAULT_HOST = "localhost";
+    public static final int MAX_PLAYERS = 512;
 
     public static final Charset ENCODING = StandardCharsets.UTF_8;
     public static final String END_OF_LINE = "\n";

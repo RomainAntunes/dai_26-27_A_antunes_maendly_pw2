@@ -33,7 +33,9 @@ ordering and sessions ourselves.
 The client opens the connection to the server, on port 4444 unless another
 port is given. Each player has its own connection, kept open for the whole
 session. Either side can close it. When the connection closes, the player's
-session ends.
+session ends. The server accepts at most 512 players at the same time. When 
+it is full, it answers `ERROR SERVER_FULL` to a new client and closes the
+connection.
 
 ### Messages on the wire
 
@@ -59,6 +61,7 @@ answer to that message.
 | `NOT_YOUR_TURN`   | The player sent `PLAY` during the opponent's turn.                        |
 | `INVALID_COLUMN`  | The column is missing, not a number, or outside 1 to 7.                   |
 | `COLUMN_FULL`     | The column already holds 6 tokens.                                        |
+| `SERVER_FULL`     | 512 players are already connected; the server closes the connection.      |
 
 #### After an error
 
