@@ -3,7 +3,7 @@ package ch.heigvd.server;
 import ch.heigvd.game.Message;
 import ch.heigvd.game.Session;
 import ch.heigvd.game.SessionState;
-import ch.heigvd.game.Lobby;
+import lombok.RequiredArgsConstructor;
 import ch.heigvd.protocol.ClientCommand;
 import ch.heigvd.protocol.Protocol;
 
@@ -20,19 +20,13 @@ import java.util.Map;
  * Handles one client, in its own thread: reads the lines it sends, gives them to its session
  * and sends each answer to its player.
  */
+@RequiredArgsConstructor
 public class ClientHandler implements Runnable {
 
     private final Socket socket;
     private final Map<Session, ClientHandler> clients;
     private final Session session;
     private BufferedWriter out;
-
-    // run() takes no parameters: the constructor receives what the task needs
-    public ClientHandler(Socket socket, Map<Session, ClientHandler> clients, Lobby lobby) {
-        this.socket = socket;
-        this.clients = clients;
-        this.session = new Session(lobby);
-    }
 
     @Override
     public void run() {

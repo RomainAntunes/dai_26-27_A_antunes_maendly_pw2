@@ -40,7 +40,7 @@ public class Server implements Callable<Integer> {
                 // accept() blocks until a client connects, then returns a socket for that client
                 Socket clientSocket = serverSocket.accept();
                 // submit() returns at once: the main thread goes back to accept()
-                executor.submit(new ClientHandler(clientSocket, clients, lobby));
+                executor.submit(new ClientHandler(clientSocket, clients, new Session(lobby)));
             }
         } catch (IOException e) {
             System.out.println("[Server] Cannot listen on port " + port + ": " + e.getMessage());

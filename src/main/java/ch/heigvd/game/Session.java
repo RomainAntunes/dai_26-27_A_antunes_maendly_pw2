@@ -6,6 +6,7 @@ import ch.heigvd.protocol.ErrorCode;
 import ch.heigvd.protocol.Protocol;
 import ch.heigvd.protocol.ServerCommand;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
@@ -14,6 +15,7 @@ import java.util.List;
  * to this player and, during a game, to the opponent.
  */
 @Getter
+@RequiredArgsConstructor
 public class Session {
 
     private String name;
@@ -21,13 +23,6 @@ public class Session {
     private SessionState state = SessionState.NEW;
     private Game game;
     private final Lobby lobby;
-
-    /**
-     * A player of the server: all the players share the same lobby.
-     */
-    public Session(Lobby lobby) {
-        this.lobby = lobby;
-    }
 
     /**
      * A player alone in its own lobby, for the tests.
