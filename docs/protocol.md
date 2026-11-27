@@ -101,3 +101,128 @@ it ignores it.
 | Already joined                  | `JOIN friend`    | `ERROR ALREADY_JOINED` |
 | Joined, waiting for an opponent | `PLAY 3`         | `ERROR NOT_IN_GAME`    |
 | In a game, opponent's turn      | `PLAY 3`         | `ERROR NOT_YOUR_TURN`  |
+
+## Section 3 - Messages
+
+All the messages, with their parameters and answers, are described in
+[protocol_message.md](protocol_message.md).
+
+## Section 4 - Examples
+
+The diagrams below use the messages of the specification. `<state>` stands for
+the board, in the format of the `BOARD` message.
+
+### A game won by a player
+
+Alice joins first and waits. When Bob joins, the server starts the game: Alice
+waited, so she plays red and plays first. After four red tokens in column 1,
+Alice wins and the server closes both connections.
+
+```mermaid
+sequenceDiagram
+    participant A as Client (Alice)
+    participant S as Server
+    participant B as Client (Bob)
+
+    Note over A,S: Alice opens a TCP connection
+    A->>S: JOIN alice
+    S->>A: WAIT
+
+    Note over S,B: Bob opens a TCP connection
+    B->>S: JOIN bob
+    S->>B: WAIT
+    S->>B: START YELLOW
+    S->>B: BOARD <state>
+    S->>A: START RED
+    S->>A: BOARD <state>
+    S->>A: YOUR_TURN
+
+    A->>S: PLAY 1
+    S->>A: BOARD <state>
+    S->>B: BOARD <state>
+    S->>B: YOUR_TURN
+
+    B->>S: PLAY 2
+    S->>B: BOARD <state>
+    S->>A: BOARD <state>
+    S->>A: YOUR_TURN
+
+    Note over A,B: Alice plays column 1 and Bob column 2, two more times each
+
+    A->>S: PLAY 1
+    S->>A: BOARD <state>
+    S->>B: BOARD <state>
+    S->>A: WIN
+    S->>B: LOSE
+    Note over A,B: The server closes both connections
+```
+
+### Errors during a game
+
+Alice and Bob are playing, and it is Alice's turn. Column 3 already holds 6
+tokens. An error does not change the game: the board and the turn stay the
+same, and only the player who sent the message gets an answer.
+
+```mermaid
+sequenceDiagram
+    participant A as Client (Alice)
+    participant S as Server
+    participant B as Client (Bob)
+
+    Note over A,B: Game in progress, Alice's turn, column 3 is full
+
+    B->>S: PLAY 4
+    S->>B: ERROR NOT_YOUR_TURN
+
+    A->>S: PLAY 3
+    S->>A: ERROR COLUMN_FULL
+
+    A->>S: PLAY 9
+    S->>A: ERROR INVALID_COLUMN
+
+    A->>S: play 4
+    S->>A: ERROR UNKNOWN_COMMAND
+
+    A->>S: PLAY 4
+    S->>A: BOARD <state>
+    S->>B: BOARD <state>
+    S->>B: YOUR_TURN
+```
+
+### Errors before a game
+
+A client must send `JOIN` with a free name before it can play.
+
+```mermaid
+sequenceDiagram
+    participant C as Client (Carol)
+    participant S as Server
+
+    Note over C,S: A player named alice is already connected
+    C->>S: PLAY 1
+    S->>C: ERROR NOT_IN_GAME
+    C->>S: JOIN alice
+    S->>C: ERROR INVALID_NAME
+    C->>S: JOIN carol
+    S->>C: WAIT
+    C->>S: JOIN carol
+    S->>C: ERROR ALREADY_JOINED
+```
+
+### An opponent leaves the game
+
+Bob quits during the game, with `QUIT` or by closing the connection. The server
+tells Alice and closes her connection.
+
+```mermaid
+sequenceDiagram
+    participant A as Client (Alice)
+    participant S as Server
+    participant B as Client (Bob)
+
+    Note over A,B: Game in progress
+    B->>S: QUIT
+    Note over S,B: The server closes Bob's connection
+    S->>A: OPPONENT_LEFT
+    Note over A,S: The server closes Alice's connection
+```
