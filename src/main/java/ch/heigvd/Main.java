@@ -7,7 +7,7 @@ import picocli.CommandLine;
 @CommandLine.Command(
         name = "dai-pw2",
         description = "Connect 4 in the terminal.",
-        version = "1.0",
+        versionProvider = Main.VersionProvider.class,
         showDefaultValues = true,
         subcommands = {
                 Server.class,
@@ -24,6 +24,23 @@ public class Main implements Runnable {
     @Override
     public void run() {
         throw new CommandLine.ParameterException(spec.commandLine(), "Missing required subcommand");
+    }
+
+    /**
+     * Reads the version from the jar manifest, so it always matches pom.xml.
+     */
+    // https://picocli.info/#_dynamic_version_information
+    static class VersionProvider implements CommandLine.IVersionProvider {
+
+        @Override
+        public String[] getVersion() {
+            String version = Main.class.getPackage().getImplementationVersion();
+
+            if (version == null) {
+                version = "dev";
+            }
+            return new String[]{"dai-pw2 " + version};
+        }
     }
 
     public static void main(String[] args) {
