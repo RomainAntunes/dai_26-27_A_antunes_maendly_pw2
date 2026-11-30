@@ -11,6 +11,7 @@ import java.util.List;
 /**
  * A game between two sessions. Keeps the board and makes the players take turns:
  * the turn only passes to the opponent after a valid move.
+ * The threads of both players use the game, so its methods are synchronized.
  */
 public class Game {
 
@@ -18,20 +19,28 @@ public class Game {
     private final Session yellow;
     private final Board board = new Board();
 
+    // Changed with the lock, volatile to read them without it
     @Getter
-    private Color current = Color.RED;
+    private volatile Color current = Color.RED;
 
     @Getter
-    private boolean finished = false;
+    private volatile boolean finished = false;
 
     public Game(Session red, Session yellow) {
         this.red = red;
         this.yellow = yellow;
-        red.joinGame(this, Color.RED);
-        yellow.joinGame(this, Color.YELLOW);
     }
 
-    public List<Message> start() {
+    /**
+     * Puts both players in the game and returns the first messages.
+     *
+     * @return no message if the red player has left
+     */
+    public synchronized List<Message> start() {
+        if (!red.joinGame(this, Color.RED)) {
+            return List.of();
+        }
+        yellow.joinGame(this, Color.YELLOW);
         String state = board.toState();
         return List.of(
                 Message.of(red, ServerCommand.START, Color.RED),
@@ -41,7 +50,7 @@ public class Game {
                 Message.of(red, ServerCommand.YOUR_TURN));
     }
 
-    List<Message> play(Session player, String param) {
+    synchronized List<Message> play(Session player, String param) {
         if (finished) {
             return List.of(Message.error(player, ErrorCode.NOT_IN_GAME));
         }
@@ -78,7 +87,7 @@ public class Game {
         return messages;
     }
 
-    List<Message> quit(Session player) {
+    synchronized List<Message> quit(Session player) {
         if (finished) {
             return List.of();
         }
