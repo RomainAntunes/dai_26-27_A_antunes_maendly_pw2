@@ -28,7 +28,9 @@ public class ClientHandler implements Runnable {
     private final Map<Session, ClientHandler> clients;
     private final Session session;
     private final AtomicInteger connected;
-    private BufferedWriter out;
+
+    // The opponent's thread also writes to it
+    private volatile BufferedWriter out;
 
     @Override
     public void run() {
@@ -74,7 +76,6 @@ public class ClientHandler implements Runnable {
             }
         } finally {
             connected.decrementAndGet();
-            clients.remove(session);
             clients.remove(session);
             // The client left without QUIT: end its session and warn the opponent
             if (session.getState() != SessionState.ENDED) {
