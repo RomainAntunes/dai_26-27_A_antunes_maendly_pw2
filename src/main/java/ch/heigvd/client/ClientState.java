@@ -182,6 +182,8 @@ public class ClientState {
             }
             case NOT_IN_GAME -> "The game hasn't started yet, wait for an opponent.";
             case UNKNOWN_COMMAND -> "The server didn't understand the last command.";
+            // The server closes the connection right after
+            case SERVER_FULL -> end("The server is full, try again later.");
         };
     }
 

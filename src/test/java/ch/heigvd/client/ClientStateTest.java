@@ -182,6 +182,14 @@ class ClientStateTest {
         assertFalse(state.isMyTurn());
     }
 
+    @Test
+    void serverFullEndsTheClient() {
+        ClientState state = new ClientState();
+
+        assertEquals("The server is full, try again later.", state.onServerLine("ERROR SERVER_FULL"));
+        assertTrue(state.isEnded());
+    }
+
     // User commands
 
     @Test
