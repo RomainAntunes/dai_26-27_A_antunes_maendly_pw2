@@ -25,6 +25,33 @@ The application protocol is described in [docs/protocol.md](docs/protocol.md).
 
 The application protocol message are described in [docs/protocol_message.md](docs/protocol_message.md)
 
+## Concurrency
+
+The server runs one virtual thread per client. Some data is shared between these threads, and each shared structure is protected:
+
+| Shared data | Used by | Protection | Why it is safe |
+|---|---|---|---|
+| Connected players (`Server.clients`) | every client thread | `ConcurrentHashMap` | Threads add, read and remove players at the same time without locking the whole map. Each operation is atomic. |
+| Number of players (`Server.connected`) | main thread, every client thread | `AtomicInteger` | `incrementAndGet()` adds the player and reads the new number in one step, so two clients cannot both take the last place. |
+| Names in use (`Lobby.names`) | every client thread | `ConcurrentHashMap` | `putIfAbsent()` checks that the name is free and reserves it in one step, so two players cannot get the same name. |
+| Player waiting for an opponent (`Lobby.waiting`) | every client thread | `AtomicReference` | `compareAndSet()` only takes the waiting player if no other thread took it first. Each waiting player is paired once. |
+| Board, turn and end of a game (`Game`) | the two players of the game | `synchronized` methods, `volatile` for the getters | Only one player at a time can play or quit, so two moves cannot change the board at the same time. Each game has its own lock, so games never block each other. |
+| State of a player (`Session.state`) | the player and its opponent | `synchronized` methods, `volatile` | A waiting player can quit while another thread starts a game with it. Both changes are `synchronized` on the session, so only one happens: the player either leaves before the game starts, or joins it and then quits it. |
+| Name, color and game of a player (`Session`) | the player and its opponent | `volatile` | Set by one thread and read by the other. `volatile` makes the last value visible to every thread. |
+| Output stream of a client (`ClientHandler.out`) | the client and its opponent | `volatile`, then `BufferedWriter` | The opponent writes to this client too. Each line is written in one call, and `BufferedWriter` locks itself during each call, so two lines never mix. |
+
+### Why not a `BlockingQueue` for the waiting player
+
+At most one player waits at a time: the next player is paired with it at once. A queue would need two steps, "take the waiting player" and, if nobody waits, "wait". Two players could both see an empty queue and both wait, without ever being paired. With an `AtomicReference`, `compareAndSet()` checks and changes the waiting player in a single step.
+
+### Why `synchronized` on the game and not on the server
+
+All the moves of a game go through `Game.play()` and `Game.quit()`. Locking the game makes these methods run one at a time for its two players, and the players of other games are not slowed down. No lock is taken while sending on the network, so a slow client does not block its opponent.
+
+The game lock is always taken before the session lock (a game ends its two sessions). A session never calls the game while holding its own lock, so two threads cannot wait for each other.
+
+The tests `GameTest` and `LobbyTest` play, quit and pair players from many threads at the same time.
+
 ## Docker
 
 ```sh

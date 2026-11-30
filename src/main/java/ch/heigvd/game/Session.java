@@ -13,15 +13,16 @@ import java.util.List;
 /**
  * One connected player. Takes the lines the player sends and returns the lines to send back,
  * to this player and, during a game, to the opponent.
+ * The opponent's thread also changes the session, so the state changes are synchronized.
  */
 @Getter
 @RequiredArgsConstructor
 public class Session {
 
-    private String name;
-    private Color color;
-    private SessionState state = SessionState.NEW;
-    private Game game;
+    private volatile String name;
+    private volatile Color color;
+    private volatile SessionState state = SessionState.NEW;
+    private volatile Game game;
     private final Lobby lobby;
 
     /**
@@ -46,10 +47,17 @@ public class Session {
         };
     }
 
-    void joinGame(Game game, Color color) {
+    /**
+     * @return false if the player has left while waiting
+     */
+    synchronized boolean joinGame(Game game, Color color) {
+        if (state != SessionState.WAITING) {
+            return false;
+        }
         this.game = game;
         this.color = color;
-        this.state = SessionState.IN_GAME;
+        state = SessionState.IN_GAME;
+        return true;
     }
 
     /**
@@ -57,15 +65,21 @@ public class Session {
      * waiting, or makes this player wait for the next one.
      */
     public List<Message> findOpponent() {
-        Session opponent = lobby.pair(this);
-        if (opponent == null) {
-            return List.of();
+        while (true) {
+            Session opponent = lobby.pair(this);
+            if (opponent == null) {
+                return List.of();
+            }
+            // The player who waited plays first
+            List<Message> messages = new Game(opponent, this).start();
+            if (!messages.isEmpty()) {
+                return messages;
+            }
+            // The opponent left in the meantime, try the next one
         }
-        // The player who waited plays first
-        return new Game(opponent, this).start();
     }
 
-    void end() {
+    synchronized void end() {
         state = SessionState.ENDED;
         lobby.leave(this);
     }
@@ -90,12 +104,21 @@ public class Session {
     }
 
     private List<Message> quit() {
-        List<Message> messages = List.of();
-        if (state == SessionState.IN_GAME) {
-            messages = game.quit(this);
+        if (leaveIfNotInGame()) {
+            return List.of();
         }
-        end();
-        return messages;
+        // Outside the session lock: the game lock is always taken first
+        return game.quit(this);
+    }
+
+    private synchronized boolean leaveIfNotInGame() {
+        if (state == SessionState.IN_GAME) {
+            return false;
+        }
+        if (state != SessionState.ENDED) {
+            end();
+        }
+        return true;
     }
 
     private static boolean isValidName(String name) {
