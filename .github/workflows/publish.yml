@@ -1,0 +1,184 @@
+# https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images
+name: Publish Docker image
+
+# Manual only: Actions tab > "Publish Docker image" > Run workflow.
+# Pick the branch in "Use workflow from", or type any branch, tag or commit in "ref".
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (X.Y.Z, must match the version in pom.xml)"
+        required: true
+        type: string
+      visibility:
+        description: "Package visibility on GHCR"
+        required: true
+        default: private
+        type: choice
+        options:
+          - private
+          - public
+      latest:
+        description: "Also tag the image as latest"
+        required: true
+        default: true
+        type: boolean
+      ref:
+        description: "Branch, tag or commit to build (empty = the branch picked above)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-ghcr
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/romainantunes/dai-pw2
+  REPOSITORY: romainantunes/dai-pw2
+  PACKAGE_SETTINGS: https://github.com/users/RomainAntunes/packages/container/dai-pw2/settings
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the selected ref
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          pom_version=""
+
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version '$VERSION' is not X.Y.Z (for example 1.0.0)."
+            exit 1
+          fi
+
+          pom_version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [[ "$pom_version" != "$VERSION" ]]; then
+            echo "::error::Version '$VERSION' does not match pom.xml ('$pom_version') on this ref. Bump pom.xml first."
+            exit 1
+          fi
+
+      - name: Run the tests
+        run: ./mvnw -B test
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the version is not published yet
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if docker manifest inspect "$IMAGE:$VERSION" > /dev/null 2>&1; then
+            echo "::error::$IMAGE:$VERSION already exists. Published versions are never overwritten: bump pom.xml."
+            exit 1
+          fi
+
+      # GitHub has no API to change a package's visibility: it can only be
+      # changed in the package settings. So the workflow checks it instead,
+      # by trying to read the image without logging in.
+      - name: Check the current visibility
+        env:
+          VISIBILITY: ${{ inputs.visibility }}
+        run: |
+          # Public if the tags can be listed without logging in.
+          is_public() {
+            token=""
+            token=$(curl -sS "https://ghcr.io/token?scope=repository:$REPOSITORY:pull" | jq -r '.token // empty')
+            [[ -n "$token" ]] || return 1
+            [[ "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "https://ghcr.io/v2/$REPOSITORY/tags/list")" == "200" ]]
+          }
+
+          if [[ "$VISIBILITY" == "private" ]] && is_public; then
+            echo "::error::The package is public, but this run asked for private. A public package cannot be made private again: delete it in $PACKAGE_SETTINGS, or run with visibility=public."
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ${{ env.IMAGE }}:${{ inputs.version }}
+            ${{ inputs.latest && format('{0}:latest', env.IMAGE) || '' }}
+          labels: |
+            org.opencontainers.image.title=dai-pw2
+            org.opencontainers.image.description=Connect 4 in the terminal
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Check the image runs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          output=""
+
+          output=$(docker run --rm "$IMAGE:$VERSION" --version)
+          echo "$output"
+          if [[ "$output" != "dai-pw2 $VERSION" ]]; then
+            echo "::error::The image reports '$output', expected 'dai-pw2 $VERSION'."
+            exit 1
+          fi
+
+      - name: Check the final visibility
+        env:
+          VERSION: ${{ inputs.version }}
+          VISIBILITY: ${{ inputs.visibility }}
+        run: |
+          actual="private"
+
+          # Public if the tags can be listed without logging in.
+          is_public() {
+            token=""
+            token=$(curl -sS "https://ghcr.io/token?scope=repository:$REPOSITORY:pull" | jq -r '.token // empty')
+            [[ -n "$token" ]] || return 1
+            [[ "$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "https://ghcr.io/v2/$REPOSITORY/tags/list")" == "200" ]]
+          }
+
+          if is_public; then
+            actual="public"
+          fi
+
+          {
+            echo "## Published $IMAGE:$VERSION"
+            echo
+            echo "Visibility: requested **$VISIBILITY**, actual **$actual**"
+            echo
+            echo '```sh'
+            echo "docker pull $IMAGE:$VERSION"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$VISIBILITY" == "public" && "$actual" == "private" ]]; then
+            echo "::warning::The image is pushed but still private. Make it public once in $PACKAGE_SETTINGS (Danger Zone > Change visibility). Later runs keep it public."
+            {
+              echo
+              echo "**Action needed:** make the package public in [package settings]($PACKAGE_SETTINGS) (Danger Zone > Change visibility). This is a one-time step and cannot be undone."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
