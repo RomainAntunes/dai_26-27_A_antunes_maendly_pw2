@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,5 +132,35 @@ class LobbyTest {
 
         assertNull(lobby.pair(alice));
         assertSame(alice, lobby.pair(bob));
+    }
+
+    @Test
+    void waitingPlayerWhoQuitsWhilePairedIsNeverLeftInAGame() throws Exception {
+        for (int i = 0; i < 500; i++) {
+            Lobby lobby = new Lobby();
+            Session alice = new Session(lobby);
+            alice.handle("JOIN alice");
+            alice.findOpponent();
+            Session bob = new Session(lobby);
+            bob.handle("JOIN bob");
+
+            CountDownLatch go = new CountDownLatch(1);
+            try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+                executor.submit(() -> {
+                    go.await();
+                    return alice.handle("QUIT");
+                });
+                executor.submit(() -> {
+                    go.await();
+                    return bob.findOpponent();
+                });
+                go.countDown();
+            }
+
+            // Either alice left first and bob waits, or the game started and alice left it:
+            // bob is never in a game with a player who is gone
+            assertEquals(SessionState.ENDED, alice.getState());
+            assertFalse(bob.getState() == SessionState.IN_GAME, "round " + i);
+        }
     }
 }

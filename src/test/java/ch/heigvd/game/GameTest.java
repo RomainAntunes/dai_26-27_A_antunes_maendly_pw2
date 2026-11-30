@@ -4,7 +4,13 @@ import ch.heigvd.protocol.Color;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -145,5 +151,77 @@ class GameTest {
         assertEquals("BOARD ......./......./......./......./......./R......", linesFor(otherYellow, messages).getFirst());
         assertTrue(linesFor(red, messages).isEmpty());
         assertTrue(linesFor(yellow, messages).isEmpty());
+    }
+
+    // Runs all the tasks in their own thread, released at the same time
+    private static <T> List<T> atTheSameTime(List<Callable<T>> tasks) throws Exception {
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<T>> futures = new ArrayList<>();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Callable<T> task : tasks) {
+                futures.add(executor.submit(() -> {
+                    go.await();
+                    return task.call();
+                }));
+            }
+            go.countDown();
+        }
+        List<T> results = new ArrayList<>();
+        for (Future<T> future : futures) {
+            results.add(future.get());
+        }
+        return results;
+    }
+
+    @Test
+    void onlyOneOfManyMovesAtTheSameTimeIsPlayed() throws Exception {
+        List<Callable<List<Message>>> moves = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            moves.add(() -> red.handle("PLAY 1"));
+        }
+
+        long played = atTheSameTime(moves).stream()
+                .filter(messages -> linesFor(yellow, messages).contains("YOUR_TURN"))
+                .count();
+
+        assertEquals(1, played);
+        assertEquals(Color.YELLOW, game.getCurrent());
+        assertEquals("BOARD ......./......./......./......./......./RY.....",
+                linesFor(red, yellow.handle("PLAY 2")).getFirst());
+    }
+
+    @Test
+    void bothPlayersPlayingAtTheSameTimeKeepTheBoardValid() throws Exception {
+        List<Callable<List<Message>>> moves = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            int column = i % 7 + 1;
+            moves.add(() -> red.handle("PLAY " + column));
+            moves.add(() -> yellow.handle("PLAY " + column));
+        }
+        List<String> boards = atTheSameTime(moves).stream()
+                .flatMap(messages -> linesFor(red, messages).stream())
+                .filter(line -> line.startsWith("BOARD "))
+                .map(line -> line.substring("BOARD ".length()))
+                .toList();
+
+        // Every board sent shows that the players took turns: as many red tokens as yellow
+        // ones, or one more, and each move added exactly one token
+        for (String board : boards) {
+            long reds = board.chars().filter(c -> c == 'R').count();
+            long yellows = board.chars().filter(c -> c == 'Y').count();
+            assertTrue(reds == yellows || reds == yellows + 1, board);
+        }
+        assertEquals(boards.size(), boards.stream().distinct().count());
+    }
+
+    @Test
+    void moveAndQuitAtTheSameTimeEndTheGameForBoth() throws Exception {
+        atTheSameTime(List.<Callable<List<Message>>>of(
+                () -> red.handle("PLAY 1"),
+                () -> yellow.handle("QUIT")));
+
+        assertTrue(game.isFinished());
+        assertEquals(SessionState.ENDED, red.getState());
+        assertEquals(SessionState.ENDED, yellow.getState());
     }
 }
