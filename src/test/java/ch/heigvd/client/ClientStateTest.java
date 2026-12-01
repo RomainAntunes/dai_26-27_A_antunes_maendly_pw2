@@ -292,10 +292,25 @@ class ClientStateTest {
     }
 
     @Test
+    void helpWhileJoiningShowsTheHelp() {
+        ClientState state = new ClientState();
+
+        Reply reply = state.onUserInput("HELP");
+
+        assertNull(reply.toServer());
+        assertTrue(reply.toUser().contains("play <column>"));
+        assertTrue(reply.toUser().endsWith("Enter your name:"));
+        assertEquals(ClientPhase.JOINING, state.getPhase());
+    }
+
+    @Test
     void quitWhileJoining() {
         ClientState state = new ClientState();
 
-        assertEquals("QUIT", state.quit().toServer());
+        Reply reply = state.onUserInput(" Quit ");
+
+        assertEquals("QUIT", reply.toServer());
+        assertEquals("Bye.", reply.toUser());
         assertTrue(state.isEnded());
     }
 
