@@ -88,6 +88,18 @@ The workflow stops if the version is not `X.Y.Z`, does not match `pom.xml`, or i
 
 GitHub cannot change a package's visibility from a workflow, so the workflow checks it instead. A new package is private. To make it public, open the package settings once (Danger Zone > Change visibility). A public package cannot be made private again, so a `private` run refuses to push to a public package.
 
+### Publish by hand
+
+The same image can be built and pushed from your machine. `docker login` asks for a password: give it a GitHub personal access token (classic) with the `write:packages` scope, not your GitHub password.
+
+```sh
+docker login ghcr.io -u <username>
+docker build -t ghcr.io/romainantunes/dai-pw2:1.0.0 .
+docker push ghcr.io/romainantunes/dai-pw2:1.0.0
+```
+
+Use the version from `pom.xml` as the tag. Unlike the workflow, `docker build` only builds the image for your machine's platform (for example `linux/arm64` on an Apple Silicon Mac).
+
 ### Run
 
 ```sh
