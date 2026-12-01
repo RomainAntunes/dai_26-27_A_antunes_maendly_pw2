@@ -120,6 +120,27 @@ class ClientStateTest {
     }
 
     @Test
+    void rawBoardShowsTheLineAsReceived() {
+        ClientState state = new ClientState(true);
+        state.onUserInput("alice");
+        state.onServerLine("START RED");
+
+        assertEquals("BOARD " + EMPTY_BOARD, state.onServerLine("BOARD " + EMPTY_BOARD));
+        assertEquals("BOARD ......./......./......./......./......./...R...\n"
+                        + "Waiting for your opponent (O) to play...",
+                state.onServerLine("BOARD ......./......./......./......./......./...R..."));
+    }
+
+    @Test
+    void rawBoardStillRejectsAnInvalidBoard() {
+        ClientState state = new ClientState(true);
+        state.onUserInput("alice");
+        state.onServerLine("START RED");
+
+        assertEquals("Unexpected message from the server: BOARD ...", state.onServerLine("BOARD ..."));
+    }
+
+    @Test
     void boardSaysWhoIsPlayingOnTheOpponentsTurn() {
         ClientState state = inGame(Color.RED);
 
