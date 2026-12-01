@@ -4,6 +4,11 @@ Play Connect 4 against another player from the terminal. The server checks every
 
 Romain Antunes, Gilles Maendly
 
+## Prerequisites
+
+- Java 25 (JDK), to build and run the jar. Maven is not needed: `./mvnw` downloads it.
+- Docker, to build, publish and run the image.
+
 ## Build
 
 ```sh
