@@ -91,7 +91,7 @@ is not a client message is unknown, for example `HELLO`, `play 3` or an
 empty line. The server answers `ERROR UNKNOWN_COMMAND`.
 
 The client never sends `ERROR`. If it receives a message it does not know,
-it ignores it.
+it shows "Unexpected message from the server" and goes on.
 
 #### Examples of messages sent at the wrong time
 
