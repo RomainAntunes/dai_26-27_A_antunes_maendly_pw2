@@ -9,7 +9,7 @@
 - **Parameters:**
     - `name`: the player's name (non-empty, no spaces)
 - **Responses:**
-    - `WAIT`: the player is registered and waits for an opponent.If an opponent is already waiting, `START <color>` follows at once.
+    - `WAIT`: the player is registered and waits for an opponent. If an opponent is already waiting, `START <color>` follows at once.
     - `ERROR INVALID_NAME`: the name is empty, contains spaces, or is used by another player
     - `ERROR ALREADY_JOINED`: the client already sent `JOIN`
 
@@ -53,7 +53,7 @@
 - **When:** as soon as two players have joined
 - **Parameters:**
     - `color`: `RED` or `YELLOW`, the color of the receiving player. `RED` plays first.
-- **Responses:** none expected. The `RED` player then receives `BOARD` and `YOUR_TURN`.
+- **Responses:** none expected. Both players then receive `BOARD`, and only the `RED` player receives `YOUR_TURN`.
 
 #### `BOARD <state>`
 
