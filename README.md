@@ -4,6 +4,11 @@ Play Connect 4 against another player from the terminal. The server checks every
 
 Romain Antunes, Gilles Maendly
 
+## Prerequisites
+
+- Java 25 (JDK), to build and run the jar. Maven is not needed: `./mvnw` downloads it.
+- Docker, to build, publish and run the image.
+
 ## Build
 
 ```sh
@@ -17,6 +22,13 @@ cd dai_26-27_A_antunes_maendly_pw2
 ```sh
 java -jar target/dai-pw2.jar server
 java -jar target/dai-pw2.jar client --host localhost
+```
+
+The server listens on port 4444 and the client connects to `localhost:4444` by default. Use `-p` (`--port`) to pick another port, and `-H` (`--host`) for the server address:
+
+```sh
+java -jar target/dai-pw2.jar server -p 5555
+java -jar target/dai-pw2.jar client -H localhost -p 5555
 ```
 
 The client draws the board in ASCII. With `--no-board`, it shows the `BOARD` line as the server sends it, for example `BOARD ......./......./......./......./......./...R...`:
@@ -75,6 +87,18 @@ The image is published by hand with the `Publish Docker image` workflow (Actions
 The workflow stops if the version is not `X.Y.Z`, does not match `pom.xml`, or is already published. It runs the tests, pushes `ghcr.io/romainantunes/dai-pw2:<version>` for `linux/amd64` and `linux/arm64`, and checks that the image reports this version.
 
 GitHub cannot change a package's visibility from a workflow, so the workflow checks it instead. A new package is private. To make it public, open the package settings once (Danger Zone > Change visibility). A public package cannot be made private again, so a `private` run refuses to push to a public package.
+
+### Publish by hand
+
+The same image can be built and pushed from your machine. `docker login` asks for a password: give it a GitHub personal access token (classic) with the `write:packages` scope, not your GitHub password.
+
+```sh
+docker login ghcr.io -u <username>
+docker build -t ghcr.io/romainantunes/dai-pw2:1.0.0 .
+docker push ghcr.io/romainantunes/dai-pw2:1.0.0
+```
+
+Use the version from `pom.xml` as the tag. Unlike the workflow, `docker build` only builds the image for your machine's platform (for example `linux/arm64` on an Apple Silicon Mac).
 
 ### Run
 
