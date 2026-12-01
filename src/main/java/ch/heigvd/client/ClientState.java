@@ -30,19 +30,35 @@ public class ClientState {
     private int lastColumn = 0;
     private final boolean rawBoard;
 
+    /**
+     * A client that draws the board in ASCII.
+     */
     public ClientState() {
         this(false);
     }
 
-    // rawBoard shows the BOARD line as received instead of the ASCII board
+    /**
+     * A client that shows the BOARD line as received if rawBoard is true, or draws the board in ASCII.
+     *
+     * @param rawBoard true to show the BOARD line as received
+     */
     public ClientState(boolean rawBoard) {
         this.rawBoard = rawBoard;
     }
 
+    /**
+     * Tells if the game is over or the player left.
+     */
     public synchronized boolean isEnded() {
         return phase == ClientPhase.ENDED;
     }
 
+    /**
+     * Handles a line typed by the user: the name first, then the commands.
+     *
+     * @param input the line typed by the user
+     * @return the line to send to the server and the text to show, each one can be null
+     */
     public synchronized Reply onUserInput(String input) {
         String trimmed = input.trim();
 
@@ -69,11 +85,22 @@ public class ClientState {
         };
     }
 
+    /**
+     * Leaves the game: the client sends QUIT and stops.
+     *
+     * @return QUIT for the server and a goodbye text
+     */
     public synchronized Reply quit() {
         phase = ClientPhase.ENDED;
         return new Reply(ClientCommand.QUIT.name(), "Bye.");
     }
 
+    /**
+     * Turns a line from the server into a text for the user, and updates what the client knows.
+     *
+     * @param line the line received from the server
+     * @return the text to show
+     */
     public synchronized String onServerLine(String line) {
         String[] parts = Protocol.decode(line);
         ServerCommand command = parse(ServerCommand.class, parts[0]);
@@ -96,6 +123,7 @@ public class ClientState {
         return text != null ? text : "Unexpected message from the server: " + line;
     }
 
+    // Checks the name before sending JOIN
     private Reply join(String name) {
         if (name.isEmpty()) {
             return Reply.show("Your name can't be empty. Enter your name:");
@@ -107,6 +135,7 @@ public class ClientState {
         return Reply.send(ClientCommand.JOIN.name() + " " + name);
     }
 
+    // Checks the turn and the column before sending PLAY
     private Reply play(String[] words) {
         if (phase != ClientPhase.IN_GAME) {
             return Reply.show("The game hasn't started yet, wait for an opponent.");
@@ -127,11 +156,13 @@ public class ClientState {
         return Reply.send(ClientCommand.PLAY.name() + " " + column);
     }
 
+    // WAIT: the server registered the player
     private String waiting() {
         phase = ClientPhase.WAITING;
         return "Waiting for an opponent...";
     }
 
+    // START: the game starts, with the color of the player
     private String start(String param) {
         Color received = parse(Color.class, param);
         if (received == null) {
@@ -159,17 +190,20 @@ public class ClientState {
         return text;
     }
 
+    // YOUR_TURN: the player can play
     private String yourTurn() {
         myTurn = true;
         return "Your turn (" + BoardView.symbol(color) + "), type play <column> (1 to " + Protocol.COLUMNS + ").";
     }
 
+    // WIN, LOSE, DRAW or OPPONENT_LEFT: the game is over
     private String end(String text) {
         phase = ClientPhase.ENDED;
         myTurn = false;
         return text;
     }
 
+    // ERROR: explains the code to the user, and gives the turn back when the move was refused
     private String error(String param) {
         ErrorCode code = parse(ErrorCode.class, param);
         if (code == null) {
@@ -205,6 +239,7 @@ public class ClientState {
         return BoardView.symbol(color) + " (" + color + ")";
     }
 
+    // The color of the opponent
     private Color opponent() {
         return color == Color.RED ? Color.YELLOW : Color.RED;
     }

@@ -20,6 +20,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
+/**
+ * The server command: accepts the clients and runs each one in its own virtual thread.
+ * When the maximum number of players is connected, new clients are refused.
+ */
 @CommandLine.Command(name = "server", description = "Start the server.")
 public class Server implements Callable<Integer> {
 
@@ -29,11 +33,19 @@ public class Server implements Callable<Integer> {
 
     // The names in use and the player waiting for an opponent, shared by all the players
     private final Lobby lobby = new Lobby();
+
+    // Number of connected players: an AtomicInteger, because each client thread
+    // decreases it when its client leaves
     private final AtomicInteger connected = new AtomicInteger();
 
     @CommandLine.Option(names = {"-p", "--port"}, description = "Port to listen on.")
     private int port = Protocol.DEFAULT_PORT;
 
+    /**
+     * Listens on the port and accepts the clients until the server stops.
+     *
+     * @return 0 when the server stops, 1 if it cannot listen on the port
+     */
     @Override
     public Integer call() {
         // One virtual thread per client: a client waiting for its turn is blocked on readLine(),
