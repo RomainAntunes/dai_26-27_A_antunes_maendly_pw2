@@ -29,6 +29,11 @@ class MainTest {
     }
 
     @Test
+    void clientNoBoardHelpSucceeds() {
+        assertEquals(0, run("client", "--no-board", "--help"));
+    }
+
+    @Test
     void versionSucceeds() {
         assertEquals(0, run("--version"));
     }

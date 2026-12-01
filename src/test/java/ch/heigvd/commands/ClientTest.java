@@ -23,6 +23,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -76,6 +77,29 @@ class ClientTest {
     }
 
     @Test
+    void noBoardShowsTheRawBoardLine() throws Exception {
+        Future<?> fakeServer = serve(connection -> {
+            assertEquals("JOIN alice", connection.read());
+            connection.send("START RED");
+            connection.send("BOARD " + EMPTY_BOARD);
+            connection.send("YOUR_TURN");
+            assertEquals("PLAY 4", connection.read());
+            connection.send("BOARD ......./......./......./......./......./...R...");
+            connection.send("WIN");
+        });
+        keyboard.type("alice");
+
+        Future<Integer> client = runClient(true);
+        waitForOutput("Your turn");
+        keyboard.type("play 4");
+
+        assertEquals(0, client.get(5, TimeUnit.SECONDS));
+        fakeServer.get(5, TimeUnit.SECONDS);
+        assertTrue(text().contains("BOARD ......./......./......./......./......./...R..."));
+        assertFalse(text().contains("+---------------+"));
+    }
+
+    @Test
     void quitSendsQuit() throws Exception {
         Future<?> fakeServer = serve(connection -> {
             assertEquals("JOIN alice", connection.read());
@@ -125,7 +149,11 @@ class ClientTest {
     }
 
     private Future<Integer> runClient() {
-        Client client = new Client("localhost", server.getLocalPort(), keyboard, console);
+        return runClient(false);
+    }
+
+    private Future<Integer> runClient(boolean rawBoard) {
+        Client client = new Client("localhost", server.getLocalPort(), rawBoard, keyboard, console);
         return threads.submit(client::call);
     }
 

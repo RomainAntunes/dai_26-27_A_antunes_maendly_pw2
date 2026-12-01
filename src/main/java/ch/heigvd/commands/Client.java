@@ -35,13 +35,16 @@ public class Client implements Callable<Integer> {
     @CommandLine.Option(names = {"-p", "--port"}, description = "Port of the server.")
     private int port = Protocol.DEFAULT_PORT;
 
+    @CommandLine.Option(names = "--no-board", description = "Show the raw BOARD line instead of the ASCII board.")
+    private boolean rawBoard = false;
+
     private InputStream keyboard = System.in;
 
     private PrintStream console = System.out;
 
     @Override
     public Integer call() {
-        ClientState state = new ClientState();
+        ClientState state = new ClientState(rawBoard);
         Socket socket = connect();
         if (socket == null) {
             return 1;

@@ -19,6 +19,12 @@ java -jar target/dai-pw2.jar server
 java -jar target/dai-pw2.jar client --host localhost
 ```
 
+The client draws the board in ASCII. With `--no-board`, it shows the `BOARD` line as the server sends it, for example `BOARD ......./......./......./......./......./...R...`:
+
+```sh
+java -jar target/dai-pw2.jar client --host localhost --no-board
+```
+
 ## Protocol
 
 The application protocol is described in [docs/protocol.md](docs/protocol.md).
@@ -76,6 +82,12 @@ GitHub cannot change a package's visibility from a workflow, so the workflow che
 docker network create dai-pw2
 docker run --rm --network dai-pw2 --name dai-pw2-server ghcr.io/romainantunes/dai-pw2 server
 docker run --rm -it --network dai-pw2 ghcr.io/romainantunes/dai-pw2 client --host dai-pw2-server
+```
+
+With the raw `BOARD` line:
+
+```sh
+docker run --rm -it --network dai-pw2 ghcr.io/romainantunes/dai-pw2 client --host dai-pw2-server --no-board
 ```
 
 ## Dependencies
