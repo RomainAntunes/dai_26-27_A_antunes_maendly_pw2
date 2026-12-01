@@ -37,7 +37,11 @@ public class ClientState {
         String trimmed = input.trim();
 
         if (phase == ClientPhase.JOINING) {
-            return join(trimmed);
+            return switch (trimmed.toLowerCase(Locale.ROOT)) {
+                case "help" -> Reply.show(HELP + "\nEnter your name:");
+                case "quit" -> quit();
+                default -> join(trimmed);
+            };
         }
         if (phase == ClientPhase.ENDED) {
             return Reply.show("The game is over.");
