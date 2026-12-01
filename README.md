@@ -55,10 +55,22 @@ The tests `GameTest` and `LobbyTest` play, quit and pair players from many threa
 ## Docker
 
 ```sh
-docker build -t ghcr.io/romainantunes/dai-pw2:latest .
-docker login ghcr.io -u <github-username>
-docker push ghcr.io/romainantunes/dai-pw2:latest
+docker build -t dai-pw2 .
 ```
+
+### Publish
+
+The image is published by hand with the `Publish Docker image` workflow (Actions tab > Run workflow):
+
+1. Set the new version in `pom.xml` (`X.Y.Z`) and merge it.
+2. Pick the branch in "Use workflow from", or type any branch, tag or commit in `ref`.
+3. Enter the same version, choose `private` (default) or `public`, and whether to also tag `latest`.
+
+The workflow stops if the version is not `X.Y.Z`, does not match `pom.xml`, or is already published. It runs the tests, pushes `ghcr.io/romainantunes/dai-pw2:<version>` for `linux/amd64` and `linux/arm64`, and checks that the image reports this version.
+
+GitHub cannot change a package's visibility from a workflow, so the workflow checks it instead. A new package is private. To make it public, open the package settings once (Danger Zone > Change visibility). A public package cannot be made private again, so a `private` run refuses to push to a public package.
+
+### Run
 
 ```sh
 docker network create dai-pw2

@@ -29,6 +29,11 @@ class MainTest {
     }
 
     @Test
+    void versionSucceeds() {
+        assertEquals(0, run("--version"));
+    }
+
+    @Test
     void missingSubcommandFails() {
         assertNotEquals(0, run());
     }

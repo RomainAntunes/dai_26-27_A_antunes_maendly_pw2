@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jdk AS build
+# https://docs.docker.com/build/building/multi-platform/#cross-compilation
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 
 COPY mvnw pom.xml ./
