@@ -32,6 +32,9 @@ public class ClientHandler implements Runnable {
     // The opponent's thread also writes to it
     private volatile BufferedWriter out;
 
+    /**
+     * Reads the lines of the client until it quits, its game ends or the connection closes.
+     */
     @Override
     public void run() {
         // The socket comes from the constructor: declaring it in the try closes it at the end

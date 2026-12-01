@@ -26,6 +26,12 @@ public class Game {
     @Getter
     private volatile boolean finished = false;
 
+    /**
+     * A game between two players: red plays first. The players only join it with start().
+     *
+     * @param red the player who waited, who plays first
+     * @param yellow the other player
+     */
     public Game(Session red, Session yellow) {
         this.red = red;
         this.yellow = yellow;
@@ -50,6 +56,13 @@ public class Game {
                 Message.of(red, ServerCommand.YOUR_TURN));
     }
 
+    /**
+     * Plays a move for this player, if it is its turn and the column is valid.
+     *
+     * @param player the player who sent PLAY
+     * @param param the column as the player sent it, can be missing or not a number
+     * @return the error, or the new board for both players and what comes next
+     */
     synchronized List<Message> play(Session player, String param) {
         if (finished) {
             return List.of(Message.error(player, ErrorCode.NOT_IN_GAME));
@@ -87,6 +100,12 @@ public class Game {
         return messages;
     }
 
+    /**
+     * Ends the game because this player left.
+     *
+     * @param player the player who left
+     * @return OPPONENT_LEFT for the opponent, or no message if the game was already over
+     */
     synchronized List<Message> quit(Session player) {
         if (finished) {
             return List.of();
@@ -95,12 +114,14 @@ public class Game {
         return List.of(Message.of(opponent(player), ServerCommand.OPPONENT_LEFT));
     }
 
+    // Ends the game for both players
     private void finish() {
         finished = true;
         red.end();
         yellow.end();
     }
 
+    // The other player of the game
     private Session opponent(Session player) {
         return player == red ? yellow : red;
     }

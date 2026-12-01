@@ -32,6 +32,12 @@ public class Session {
         this(new Lobby());
     }
 
+    /**
+     * Handles a line sent by the player.
+     *
+     * @param line the line sent by the player, without the end of line
+     * @return the messages to send, to this player and, during a game, to the opponent
+     */
     public List<Message> handle(String line) {
         String[] parts = Protocol.decode(line);
         ClientCommand command = parseCommand(parts[0]);
@@ -48,6 +54,10 @@ public class Session {
     }
 
     /**
+     * Puts the player in a game, with this color.
+     *
+     * @param game the game to join
+     * @param color the color of the player in this game
      * @return false if the player has left while waiting
      */
     synchronized boolean joinGame(Game game, Color color) {
@@ -79,11 +89,15 @@ public class Session {
         }
     }
 
+    /**
+     * Ends the session: frees the name and the place in the waiting line.
+     */
     synchronized void end() {
         state = SessionState.ENDED;
         lobby.leave(this);
     }
 
+    // JOIN: reserves the name and makes the player wait
     private List<Message> join(String name) {
         if (state != SessionState.NEW) {
             return List.of(Message.error(this, ErrorCode.ALREADY_JOINED));
@@ -96,6 +110,7 @@ public class Session {
         return List.of(Message.of(this, ServerCommand.WAIT));
     }
 
+    // PLAY: only during a game, then the game checks the turn and the column
     private List<Message> play(String column) {
         if (state != SessionState.IN_GAME) {
             return List.of(Message.error(this, ErrorCode.NOT_IN_GAME));
@@ -103,6 +118,7 @@ public class Session {
         return game.play(this, column);
     }
 
+    // QUIT: leaves the waiting line, or the game and tells the opponent
     private List<Message> quit() {
         if (leaveIfNotInGame()) {
             return List.of();
@@ -111,6 +127,7 @@ public class Session {
         return game.quit(this);
     }
 
+    // Ends the session if the player is not in a game. Returns false during a game: the game ends it
     private synchronized boolean leaveIfNotInGame() {
         if (state == SessionState.IN_GAME) {
             return false;
@@ -121,10 +138,12 @@ public class Session {
         return true;
     }
 
+    // A name is one word, not empty
     private static boolean isValidName(String name) {
         return name != null && !name.isBlank() && name.chars().noneMatch(Character::isWhitespace);
     }
 
+    // Returns null if the word is not a client message (case-sensitive)
     private static ClientCommand parseCommand(String word) {
         for (ClientCommand command : ClientCommand.values()) {
             if (command.name().equals(word)) {

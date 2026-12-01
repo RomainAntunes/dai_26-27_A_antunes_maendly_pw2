@@ -24,6 +24,9 @@ public class BoardView {
     private final char[][] cells;
 
     /**
+     * Builds the board from the state of a BOARD message.
+     *
+     * @param state the board in the format of the BOARD message
      * @return the board, or null if the state is not a valid board
      */
     public static BoardView parse(String state) {
@@ -33,10 +36,18 @@ public class BoardView {
         return new BoardView(Protocol.decodeBoard(state));
     }
 
+    /**
+     * Symbol drawn for a color: X for RED, O for YELLOW.
+     *
+     * @param color the color of a player
+     */
     public static char symbol(Color color) {
         return color == Color.RED ? 'X' : 'O';
     }
 
+    /**
+     * Draws the board in ASCII, with the column numbers under it.
+     */
     public String render() {
         StringBuilder text = new StringBuilder();
         for (char[] row : cells) {
@@ -108,6 +119,7 @@ public class BoardView {
         return false;
     }
 
+    // Symbol drawn for a cell of the BOARD message
     private static char symbolOf(char cell) {
         return switch (cell) {
             case Protocol.RED_CELL -> symbol(Color.RED);

@@ -42,6 +42,11 @@ public class Client implements Callable<Integer> {
 
     private PrintStream console = System.out;
 
+    /**
+     * Connects to the server, then shows what the server sends until the connection closes.
+     *
+     * @return 0 when the game ended normally, 1 if the server cannot be reached or the connection is lost
+     */
     @Override
     public Integer call() {
         ClientState state = new ClientState(rawBoard);
@@ -87,6 +92,7 @@ public class Client implements Callable<Integer> {
         return null;
     }
 
+    // Runs in its own thread: reads the commands of the user and sends them to the server
     private void readKeyboard(Socket socket, Writer toServer, ClientState state) {
         BufferedReader reader = new BufferedReader(new InputStreamReader(keyboard, Protocol.ENCODING));
         String input;
@@ -106,6 +112,7 @@ public class Client implements Callable<Integer> {
         }
     }
 
+    // Shows the text for the user and sends the line for the server, when there is one
     private void handle(Reply reply, Writer toServer) throws IOException {
         if (reply.toUser() != null) {
             console.println(reply.toUser());

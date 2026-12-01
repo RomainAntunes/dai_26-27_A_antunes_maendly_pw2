@@ -16,10 +16,20 @@ public class Board {
 
     private final char[][] cells = Protocol.generateEmptyBoard();
 
+    /**
+     * Tells if the column exists: from 1 to 7.
+     *
+     * @param column the column to check
+     */
     public boolean isValidColumn(int column) {
         return column >= 1 && column <= Protocol.COLUMNS;
     }
 
+    /**
+     * Tells if the column already holds 6 tokens.
+     *
+     * @param column a valid column, from 1 to 7
+     */
     public boolean isColumnFull(int column) {
         return cells[0][column - 1] != Protocol.EMPTY_CELL;
     }
@@ -27,6 +37,8 @@ public class Board {
     /**
      * Drops a token in a valid, non-full column.
      *
+     * @param column a valid column that is not full, from 1 to 7
+     * @param color the color of the token
      * @return the row where the token landed
      */
     public int drop(int column, Color color) {
@@ -40,6 +52,9 @@ public class Board {
 
     /**
      * Tells if the token at this cell is part of 4 tokens of the same color in a row.
+     *
+     * @param row the row of the token, 0 being the top row
+     * @param column the column of the token, from 1 to 7
      */
     public boolean isWinningMove(int row, int column) {
         char cell = cells[row][column - 1];
@@ -54,6 +69,9 @@ public class Board {
         return false;
     }
 
+    /**
+     * Tells if every column is full: the game is a draw.
+     */
     public boolean isFull() {
         for (int column = 1; column <= Protocol.COLUMNS; column++) {
             if (!isColumnFull(column)) {
@@ -63,6 +81,11 @@ public class Board {
         return true;
     }
 
+    /**
+     * Turns the board into the text of the BOARD message.
+     *
+     * @return the rows from the top to the bottom, separated by /
+     */
     public String toState() {
         return Protocol.encodeBoard(cells);
     }

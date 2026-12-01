@@ -19,6 +19,8 @@ public class Lobby {
     /**
      * Reserves a name for this player.
      *
+     * @param name the name sent with JOIN
+     * @param player the player who wants this name
      * @return false if another player already uses the name
      */
     public boolean reserveName(String name, Session player) {
@@ -28,6 +30,7 @@ public class Lobby {
     /**
      * Pairs the player with the player waiting, or makes it wait if nobody waits.
      *
+     * @param player the player who just joined
      * @return the opponent, or null if the player now waits
      */
     public Session pair(Session player) {
@@ -47,6 +50,8 @@ public class Lobby {
 
     /**
      * Frees the name of the player, and its place in the waiting line.
+     *
+     * @param player the player who leaves
      */
     public void leave(Session player) {
         waiting.compareAndSet(player, null);
