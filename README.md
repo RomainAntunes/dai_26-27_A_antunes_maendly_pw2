@@ -24,6 +24,13 @@ java -jar target/dai-pw2.jar server
 java -jar target/dai-pw2.jar client --host localhost
 ```
 
+The server listens on port 4444 and the client connects to `localhost:4444` by default. Use `-p` (`--port`) to pick another port, and `-H` (`--host`) for the server address:
+
+```sh
+java -jar target/dai-pw2.jar server -p 5555
+java -jar target/dai-pw2.jar client -H localhost -p 5555
+```
+
 The client draws the board in ASCII. With `--no-board`, it shows the `BOARD` line as the server sends it, for example `BOARD ......./......./......./......./......./...R...`:
 
 ```sh
