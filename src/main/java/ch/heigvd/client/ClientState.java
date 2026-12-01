@@ -28,6 +28,16 @@ public class ClientState {
     private Color color;
     private boolean myTurn = false;
     private int lastColumn = 0;
+    private final boolean rawBoard;
+
+    public ClientState() {
+        this(false);
+    }
+
+    // rawBoard shows the BOARD line as received instead of the ASCII board
+    public ClientState(boolean rawBoard) {
+        this.rawBoard = rawBoard;
+    }
 
     public synchronized boolean isEnded() {
         return phase == ClientPhase.ENDED;
@@ -138,7 +148,7 @@ public class ClientState {
         }
         myTurn = false;
 
-        String text = view.render();
+        String text = rawBoard ? ServerCommand.BOARD.name() + " " + state : view.render();
         if (!view.isOver() && view.nextColor() != color) {
             text += "\nWaiting for your opponent (" + BoardView.symbol(opponent()) + ") to play...";
         }

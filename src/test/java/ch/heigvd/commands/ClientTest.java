@@ -125,7 +125,7 @@ class ClientTest {
     }
 
     private Future<Integer> runClient() {
-        Client client = new Client("localhost", server.getLocalPort(), keyboard, console);
+        Client client = new Client("localhost", server.getLocalPort(), false, keyboard, console);
         return threads.submit(client::call);
     }
 
